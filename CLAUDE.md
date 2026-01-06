@@ -202,6 +202,71 @@ pnpm install
 
 ### Step 12: Create .env.example files for both apps
 
+### Step 13: Replace default README.md
+Replace the Turborepo default README with project-specific documentation (see README Template below).
+
+### Step 14: Update CLAUDE.md for the bootstrapped project
+After bootstrap is complete, **replace the bootstrap instructions** in CLAUDE.md with project-specific context. Remove the "Bootstrap Instructions" section and keep only:
+- Tech Stack
+- Context7 Library IDs
+- Project Structure
+- Frontend/Backend Conventions
+- Common Tasks
+- Code Style Preferences
+- Error Handling
+- Troubleshooting
+
+The bootstrap instructions are only needed when starting fresh from the template.
+
+---
+
+## README Template (for Step 13)
+
+```markdown
+# [Project Name]
+
+Monorepo with React frontend and Python AI backend.
+
+## Tech Stack
+- **Frontend:** React 19, TanStack Start, Tailwind CSS v4, shadcn/ui
+- **Backend:** Python 3.12+, FastAPI, LangChain, LangGraph
+
+## Quick Start
+
+### Prerequisites
+- Node.js 18+
+- Python 3.12+
+- pnpm (`npm install -g pnpm`)
+- uv (`pip install uv` or `brew install uv`)
+
+### Development
+\`\`\`bash
+pnpm install          # Install dependencies
+pnpm dev              # Start both frontend and backend
+\`\`\`
+
+### Individual Apps
+\`\`\`bash
+pnpm dev:web          # Frontend only (http://localhost:3000)
+pnpm dev:api          # Backend only (http://localhost:8000)
+\`\`\`
+
+## Project Structure
+\`\`\`
+apps/
+├── web/              # React frontend (TanStack Start)
+│   └── src/routes/   # File-based routing
+└── api/              # Python backend (FastAPI + LangGraph)
+    └── src/          # API source code
+\`\`\`
+
+## Environment Variables
+Copy `.env.example` to `.env` in each app and configure:
+- `apps/api/.env` - API keys for LLM providers
+```
+
+---
+
 ## Common Tasks
 
 ### Add a new frontend page
