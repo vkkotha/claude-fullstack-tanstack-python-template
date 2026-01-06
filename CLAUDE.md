@@ -47,7 +47,7 @@ When user says "bootstrap", "setup project", or "initialize":
 ```bash
 PROJECT_DIR="/absolute/path/to/project"
 mkdir -p /tmp/template-backup
-mv "$PROJECT_DIR/CLAUDE.md" "$PROJECT_DIR/.gitignore" "$PROJECT_DIR/.claude" "$PROJECT_DIR/README.md" /tmp/template-backup/ 2>/dev/null || true
+mv "$PROJECT_DIR/CLAUDE.md" "$PROJECT_DIR/CLAUDE.template.md" "$PROJECT_DIR/README.template.md" "$PROJECT_DIR/.gitignore" "$PROJECT_DIR/.claude" "$PROJECT_DIR/README.md" /tmp/template-backup/ 2>/dev/null || true
 ls -la "$PROJECT_DIR"
 ```
 
@@ -62,7 +62,7 @@ npx create-turbo@latest "$PROJECT_DIR" --example basic --package-manager pnpm
 
 ### Step 3: Restore template files
 ```bash
-mv /tmp/template-backup/CLAUDE.md /tmp/template-backup/.claude "$PROJECT_DIR/"
+mv /tmp/template-backup/CLAUDE.md /tmp/template-backup/CLAUDE.template.md /tmp/template-backup/README.template.md /tmp/template-backup/.claude "$PROJECT_DIR/"
 cat /tmp/template-backup/.gitignore >> "$PROJECT_DIR/.gitignore"
 ```
 
@@ -150,73 +150,33 @@ Update root `package.json` scripts:
 cd "$PROJECT_DIR" && pnpm install
 ```
 
-Create `.env.example` files for both apps. Replace `README.md` with project-specific docs.
+Create `.env.example` files for both apps.
 
-After bootstrap, remove this Bootstrap section from CLAUDE.md - it's only needed for initial setup.
-
----
-
-## Conventions
-
-### Frontend
-- **Routing:** File-based in `src/routes/` using `createFileRoute`
-- **Components:** shadcn/ui in `components/ui/`, app components in `src/components/`
-- **Styling:** Tailwind utilities, `cn()` for conditional classes
-- **DON'T reinstall:** React, Tailwind, Vite (already in TanStack Start template)
-
-### Backend
-- **Entry:** `src/main.py` with FastAPI + CORS middleware
-- **Routes:** `APIRouter(prefix="/api/v1/...")` in `src/routes/`
-- **Agents:** `StateGraph` in `src/agents/`, use `@tool` decorator
-- **Chains:** LCEL patterns in `src/chains/`
-- **Env:** `.env` (never commit), document in `.env.example`
-
----
-
-## Common Tasks
-
-### Add frontend page
-```tsx
-// apps/web/src/routes/example.tsx
-import { createFileRoute } from '@tanstack/react-router'
-export const Route = createFileRoute('/example')({ component: Example })
-function Example() { return <div>Content</div> }
-```
-
-### Add shadcn component
+### Step 8: Clean up template files
+Replace bootstrap files with clean project versions:
 ```bash
-cd apps/web && npx shadcn@latest add [component]
+mv "$PROJECT_DIR/CLAUDE.template.md" "$PROJECT_DIR/CLAUDE.md"
+mv "$PROJECT_DIR/README.template.md" "$PROJECT_DIR/README.md"
+rm -rf /tmp/template-backup 2>/dev/null || true
 ```
 
-### Add API endpoint
-```python
-# apps/api/src/routes/example.py
-from fastapi import APIRouter
-router = APIRouter(prefix="/api/v1/example")
+### Step 9: Review and update documentation
+After bootstrap completes, review and update both files:
 
-@router.get("/")
-async def get_items():
-    return {"items": []}
-```
+**CLAUDE.md** - Verify and adjust:
+- Project structure matches what was actually created
+- Context7 library IDs are still relevant
+- Add any project-specific conventions discovered during setup
 
-### Add LangGraph agent
-```python
-# apps/api/src/agents/example.py
-from langgraph.graph import StateGraph
-from typing import TypedDict
-
-class AgentState(TypedDict):
-    messages: list
-
-def create_agent():
-    graph = StateGraph(AgentState)
-    # Add nodes and edges
-    return graph.compile()
-```
+**README.md** - Update:
+- Replace "Project Name" with actual project name
+- Add project description
+- Verify ports and commands match actual configuration
+- Add any project-specific setup steps (API keys, databases, etc.)
 
 ---
 
-## Troubleshooting
+## Bootstrap Troubleshooting
 
 ### create-turbo "conflicting files" error
 Directory must be completely empty. Run `ls -la` to see remaining files, then remove them (`.git/`, `.DS_Store` are safe to delete).
@@ -226,16 +186,6 @@ Use `npx giget@latest gh:tanstack/router/examples/react/start-basic apps/web --f
 
 ### uv creates folder in wrong location
 Always use absolute paths: `uv init /full/path` and `uv add --directory /full/path`
-
-### Python imports not working
-Ensure all directories have `__init__.py` files.
-
-### CORS errors
-Add CORS middleware to `src/main.py`:
-```python
-from fastapi.middleware.cors import CORSMiddleware
-app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:3000", "http://localhost:5173"], allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
-```
 
 ### Windows: Commands not found
 Use WSL2 (recommended), Git Bash, or translate to PowerShell:
