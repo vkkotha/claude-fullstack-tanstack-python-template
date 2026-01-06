@@ -195,9 +195,37 @@ from fastapi.middleware.cors import CORSMiddleware
 app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:3000", "http://localhost:5173"], allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
 ```
 
+### `tree` command not found (macOS)
+`tree` is not installed by default. Use `find` or `ls` instead:
+```bash
+# Instead of: tree -L 2
+find . -maxdepth 2 -type f | head -50
+
+# Or use ls recursively
+ls -la apps/ && ls -la apps/web/ && ls -la apps/api/
+```
+
 ### Windows users
-Use WSL2 (recommended), Git Bash, or translate commands to PowerShell:
-- `rm -rf` → `Remove-Item -Recurse -Force`
-- `mkdir -p` → `New-Item -ItemType Directory -Force`
-- `mv` → `Move-Item`
-- `cat >> file` → `Get-Content | Add-Content`
+Use WSL2 (recommended), Git Bash, or translate commands to PowerShell.
+
+**Command translation reference:**
+| Bash | PowerShell |
+|------|------------|
+| `mkdir -p dir` | `New-Item -ItemType Directory -Force -Path dir` |
+| `mv src dest` | `Move-Item -Path src -Destination dest` |
+| `rm -rf dir` | `Remove-Item -Recurse -Force dir` |
+| `cat file >> dest` | `Get-Content file \| Add-Content dest` |
+| `ls -la` | `Get-ChildItem -Force` |
+| `cd dir && cmd` | `Set-Location dir; cmd` |
+| `find . -name "*.txt"` | `Get-ChildItem -Recurse -Filter "*.txt"` |
+
+**Running Python on Windows:**
+```powershell
+# From project root
+uv run --directory apps\api pytest
+uv run --directory apps\api python -m src.main
+
+# Or change directory first
+Set-Location apps\api
+uv run pytest
+```

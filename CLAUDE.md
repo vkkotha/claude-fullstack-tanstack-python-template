@@ -128,24 +128,42 @@ pnpm dev:web
 When user says "bootstrap", "setup project", or "initialize":
 
 ### CRITICAL: Path Handling
-**NEVER use `$(pwd)` in commands.** Always use the `$PROJECT_DIR` variable set in Step 1. This prevents path resolution bugs when the working directory changes during the bootstrap process.
+**NEVER use `$(pwd)` in commands.** Shell variables don't persist between separate bash invocations.
 
-Before EVERY bash command, verify you are using `$PROJECT_DIR`, not `$(pwd)` or relative paths.
+**For EVERY bash command, you MUST either:**
+1. **Inline the full path directly** (preferred): Use the literal path like `/Users/name/project` instead of `$PROJECT_DIR`
+2. **Set and use variable in same command**: `PROJECT_DIR=/full/path && command using "$PROJECT_DIR"`
+
+**Example - CORRECT:**
+```bash
+# Option 1: Inline the path (preferred)
+uv init /Users/vijkotha1/projects/myproject/apps/api
+
+# Option 2: Set and use in same command
+PROJECT_DIR=/Users/vijkotha1/projects/myproject && uv init "$PROJECT_DIR/apps/api"
+```
+
+**Example - WRONG (variable won't exist):**
+```bash
+# First command sets variable
+PROJECT_DIR=/Users/vijkotha1/projects/myproject
+# Second command in separate invocation - $PROJECT_DIR is empty!
+uv init "$PROJECT_DIR/apps/api"  # Fails: uv init "/apps/api"
+```
 
 ### Platform Handling
 - **macOS/Linux/WSL:** Use bash commands as written
-- **Windows (Git Bash):** Use `$TEMP` instead of `/tmp`
-- **Windows (PowerShell):** Translate commands (see Troubleshooting section)
+- **Windows (Git Bash):** Use `$TEMP` instead of `/tmp` in all commands
+- **Windows (PowerShell):** See "Windows PowerShell Commands" section below for translated commands
 
 ### Step 1: Clear directory for create-turbo
 
-`create-turbo` requires a **completely empty directory**. Move template files to restore later:
+`create-turbo` requires a **completely empty directory**. Move template files to restore later.
+
+**Replace `/absolute/path/to/project` with actual path in ALL commands below.**
 
 ```bash
-PROJECT_DIR="/absolute/path/to/project"
-mkdir -p /tmp/template-backup
-mv "$PROJECT_DIR/CLAUDE.md" "$PROJECT_DIR/CLAUDE.template.md" "$PROJECT_DIR/README.template.md" "$PROJECT_DIR/.gitignore" "$PROJECT_DIR/.claude" "$PROJECT_DIR/README.md" /tmp/template-backup/ 2>/dev/null || true
-ls -la "$PROJECT_DIR"
+PROJECT_DIR="/absolute/path/to/project" && mkdir -p /tmp/template-backup && mv "$PROJECT_DIR/CLAUDE.md" "$PROJECT_DIR/CLAUDE.template.md" "$PROJECT_DIR/README.template.md" "$PROJECT_DIR/.gitignore" "$PROJECT_DIR/.claude" "$PROJECT_DIR/README.md" /tmp/template-backup/ 2>/dev/null || true && ls -la "$PROJECT_DIR"
 ```
 
 **Check the output:**
@@ -154,45 +172,36 @@ ls -la "$PROJECT_DIR"
 
 ### Step 2: Initialize Turborepo
 ```bash
-npx create-turbo@latest "$PROJECT_DIR" --example basic --package-manager pnpm
+PROJECT_DIR="/absolute/path/to/project" && npx create-turbo@latest "$PROJECT_DIR" --example basic --package-manager pnpm
 ```
 
 ### Step 3: Restore template files
 ```bash
-mv /tmp/template-backup/CLAUDE.md /tmp/template-backup/CLAUDE.template.md /tmp/template-backup/README.template.md /tmp/template-backup/.claude "$PROJECT_DIR/"
-cat /tmp/template-backup/.gitignore >> "$PROJECT_DIR/.gitignore"
+PROJECT_DIR="/absolute/path/to/project" && mv /tmp/template-backup/CLAUDE.md /tmp/template-backup/CLAUDE.template.md /tmp/template-backup/README.template.md /tmp/template-backup/.claude "$PROJECT_DIR/" && cat /tmp/template-backup/.gitignore >> "$PROJECT_DIR/.gitignore"
 ```
 
 ### Step 4: Setup frontend
 ```bash
-rm -rf "$PROJECT_DIR/apps/web" "$PROJECT_DIR/apps/docs"
-npx giget@latest gh:tanstack/router/examples/react/start-basic "$PROJECT_DIR/apps/web" --force
+PROJECT_DIR="/absolute/path/to/project" && rm -rf "$PROJECT_DIR/apps/web" "$PROJECT_DIR/apps/docs" && npx giget@latest gh:tanstack/router/examples/react/start-basic "$PROJECT_DIR/apps/web" --force
 ```
 
 Run shadcn commands from the web directory:
 ```bash
-cd "$PROJECT_DIR/apps/web" && npx shadcn@latest init -y -d && npx shadcn@latest add button card input form -y && cd "$PROJECT_DIR"
+PROJECT_DIR="/absolute/path/to/project" && cd "$PROJECT_DIR/apps/web" && npx shadcn@latest init -y -d && npx shadcn@latest add button card input form -y
 ```
 
 Then edit `apps/web/package.json`: change `"name"` to `"web"`.
 
 ### Step 5: Setup Python backend
 
-**Important:** Verify you're in the project root first:
+Initialize the Python backend:
 ```bash
-cd "$PROJECT_DIR" && pwd
-```
-
-Then initialize the Python backend:
-```bash
-uv init "$PROJECT_DIR/apps/api"
-uv add fastapi uvicorn langchain langchain-openai langgraph python-dotenv --directory "$PROJECT_DIR/apps/api"
-uv add ruff pytest pyright httpx --dev --directory "$PROJECT_DIR/apps/api"
+PROJECT_DIR="/absolute/path/to/project" && uv init "$PROJECT_DIR/apps/api" && uv add fastapi uvicorn langchain langchain-openai langgraph python-dotenv --directory "$PROJECT_DIR/apps/api" && uv add ruff pytest pyright httpx --dev --directory "$PROJECT_DIR/apps/api"
 ```
 
 **Verify correct location:** After uv init, check that `apps/api/pyproject.toml` exists (not nested inside `apps/web/`):
 ```bash
-ls "$PROJECT_DIR/apps/api/pyproject.toml" && echo "✓ Correct location"
+PROJECT_DIR="/absolute/path/to/project" && ls "$PROJECT_DIR/apps/api/pyproject.toml" && echo "✓ Correct location"
 ```
 
 Create `apps/api/package.json`:
@@ -259,7 +268,7 @@ Update root `package.json` scripts:
 
 ### Step 7: Finalize
 ```bash
-cd "$PROJECT_DIR" && pnpm install
+PROJECT_DIR="/absolute/path/to/project" && cd "$PROJECT_DIR" && pnpm install
 ```
 
 Create `.env.example` files for both apps.
@@ -267,14 +276,12 @@ Create `.env.example` files for both apps.
 ### Step 8: Clean up template files
 Replace bootstrap files with clean project versions and remove template files:
 ```bash
-mv -f "$PROJECT_DIR/CLAUDE.template.md" "$PROJECT_DIR/CLAUDE.md"
-mv -f "$PROJECT_DIR/README.template.md" "$PROJECT_DIR/README.md"
-rm -rf /tmp/template-backup 2>/dev/null || true
+PROJECT_DIR="/absolute/path/to/project" && mv -f "$PROJECT_DIR/CLAUDE.template.md" "$PROJECT_DIR/CLAUDE.md" && mv -f "$PROJECT_DIR/README.template.md" "$PROJECT_DIR/README.md" && rm -rf /tmp/template-backup 2>/dev/null || true
 ```
 
 **Verify cleanup:** Ensure no `.template.md` files remain:
 ```bash
-ls "$PROJECT_DIR"/*.template.md 2>/dev/null && echo "⚠ Template files still exist - remove them manually" || echo "✓ Template files cleaned up"
+PROJECT_DIR="/absolute/path/to/project" && ls "$PROJECT_DIR"/*.template.md 2>/dev/null && echo "⚠ Template files still exist - remove them manually" || echo "✓ Template files cleaned up"
 ```
 
 ### Step 9: Review and update documentation
@@ -293,6 +300,70 @@ After bootstrap completes, review and update both files:
 
 ---
 
+## Windows PowerShell Commands
+
+For Windows users not using WSL or Git Bash, here are the PowerShell equivalents:
+
+**Replace `C:\path\to\project` with your actual project path.**
+
+### Step 1 (PowerShell):
+```powershell
+$PROJECT_DIR = "C:\path\to\project"
+New-Item -ItemType Directory -Force -Path "$env:TEMP\template-backup"
+Move-Item -Path "$PROJECT_DIR\CLAUDE.md", "$PROJECT_DIR\CLAUDE.template.md", "$PROJECT_DIR\README.template.md", "$PROJECT_DIR\.gitignore", "$PROJECT_DIR\.claude", "$PROJECT_DIR\README.md" -Destination "$env:TEMP\template-backup\" -ErrorAction SilentlyContinue
+Get-ChildItem -Path $PROJECT_DIR -Force
+```
+
+### Step 2 (PowerShell):
+```powershell
+$PROJECT_DIR = "C:\path\to\project"
+npx create-turbo@latest $PROJECT_DIR --example basic --package-manager pnpm
+```
+
+### Step 3 (PowerShell):
+```powershell
+$PROJECT_DIR = "C:\path\to\project"
+Move-Item -Path "$env:TEMP\template-backup\CLAUDE.md", "$env:TEMP\template-backup\CLAUDE.template.md", "$env:TEMP\template-backup\README.template.md", "$env:TEMP\template-backup\.claude" -Destination "$PROJECT_DIR\"
+Get-Content "$env:TEMP\template-backup\.gitignore" | Add-Content "$PROJECT_DIR\.gitignore"
+```
+
+### Step 4 (PowerShell):
+```powershell
+$PROJECT_DIR = "C:\path\to\project"
+Remove-Item -Recurse -Force "$PROJECT_DIR\apps\web", "$PROJECT_DIR\apps\docs" -ErrorAction SilentlyContinue
+npx giget@latest gh:tanstack/router/examples/react/start-basic "$PROJECT_DIR\apps\web" --force
+Set-Location "$PROJECT_DIR\apps\web"
+npx shadcn@latest init -y -d
+npx shadcn@latest add button card input form -y
+```
+
+### Step 5 (PowerShell):
+```powershell
+$PROJECT_DIR = "C:\path\to\project"
+uv init "$PROJECT_DIR\apps\api"
+uv add fastapi uvicorn langchain langchain-openai langgraph python-dotenv --directory "$PROJECT_DIR\apps\api"
+uv add ruff pytest pyright httpx --dev --directory "$PROJECT_DIR\apps\api"
+```
+
+### Step 7 (PowerShell):
+```powershell
+$PROJECT_DIR = "C:\path\to\project"
+Set-Location $PROJECT_DIR
+pnpm install
+```
+
+### Step 8 (PowerShell):
+```powershell
+$PROJECT_DIR = "C:\path\to\project"
+Move-Item -Force -Path "$PROJECT_DIR\CLAUDE.template.md" -Destination "$PROJECT_DIR\CLAUDE.md"
+Move-Item -Force -Path "$PROJECT_DIR\README.template.md" -Destination "$PROJECT_DIR\README.md"
+Remove-Item -Recurse -Force "$env:TEMP\template-backup" -ErrorAction SilentlyContinue
+```
+
+**Note:** PowerShell variables persist within the same session, but each Claude Code bash invocation is separate. Set `$PROJECT_DIR` at the start of each command block.
+
+---
+
 ## Bootstrap Troubleshooting
 
 ### create-turbo "conflicting files" error
@@ -302,21 +373,59 @@ Directory must be completely empty. Run `ls -la` to see remaining files, then re
 Use `npx giget@latest gh:tanstack/router/examples/react/start-basic apps/web --force` instead.
 
 ### uv creates folder in wrong location
-This happens when `$(pwd)` is used instead of `$PROJECT_DIR` after a `cd` command changed the working directory.
+This happens when the path variable isn't set in the same command, or `$(pwd)` is used after a `cd` changed directories.
 
-**To fix:**
-1. Find the incorrectly created folder: `find "$PROJECT_DIR" -name "pyproject.toml" -type f`
-2. Remove it completely: `rm -rf /path/to/wrong/api/folder`
-3. Also check for nested `apps/` folders: `find "$PROJECT_DIR" -type d -name "apps" | grep -v "^$PROJECT_DIR/apps$"`
-4. Return to project root: `cd "$PROJECT_DIR"`
-5. Re-run with absolute path: `uv init "$PROJECT_DIR/apps/api"`
+**To fix:** (replace `/absolute/path/to/project` with actual path)
+```bash
+PROJECT_DIR="/absolute/path/to/project" && find "$PROJECT_DIR" -name "pyproject.toml" -type f
+```
+Then remove wrongly created folders and re-run:
+```bash
+PROJECT_DIR="/absolute/path/to/project" && rm -rf "$PROJECT_DIR/apps/web/apps" && uv init "$PROJECT_DIR/apps/api"
+```
 
-**Prevention:** Always use `$PROJECT_DIR` variable, never `$(pwd)` or relative paths
+**Prevention:** Always set `PROJECT_DIR=` at the start of EVERY bash command
+
+### Variable not persisting between commands
+Shell variables don't persist across separate bash tool invocations. Each command must set the variable:
+```bash
+# WRONG - variable is lost
+PROJECT_DIR=/path/to/project   # Command 1
+ls "$PROJECT_DIR"               # Command 2 - $PROJECT_DIR is empty!
+
+# CORRECT - set and use in same command
+PROJECT_DIR=/path/to/project && ls "$PROJECT_DIR"
+```
+
+### `tree` command not found (macOS)
+`tree` is not installed by default on macOS. Use `find` or `ls` instead:
+```bash
+# Instead of: tree -L 2
+find . -maxdepth 2 -type f | head -50
+
+# Or use ls recursively
+ls -la apps/
+ls -la apps/web/
+ls -la apps/api/
+```
 
 ### Windows: Commands not found
-Use WSL2 (recommended), Git Bash, or translate to PowerShell:
-- `mkdir -p` → `New-Item -ItemType Directory -Force`
-- `mv` → `Move-Item`
-- `rm -rf` → `Remove-Item -Recurse -Force`
-- `cat >> file` → `Get-Content | Add-Content`
-- `/tmp` → `$env:TEMP`
+Use WSL2 (recommended), Git Bash, or translate to PowerShell.
+
+**Command translation reference:**
+| Bash | PowerShell |
+|------|------------|
+| `mkdir -p dir` | `New-Item -ItemType Directory -Force -Path dir` |
+| `mv src dest` | `Move-Item -Path src -Destination dest` |
+| `mv -f src dest` | `Move-Item -Force -Path src -Destination dest` |
+| `rm -rf dir` | `Remove-Item -Recurse -Force dir` |
+| `cat file >> dest` | `Get-Content file \| Add-Content dest` |
+| `ls -la` | `Get-ChildItem -Force` |
+| `cd dir && cmd` | `Set-Location dir; cmd` |
+| `/tmp` | `$env:TEMP` |
+| `2>/dev/null` | `-ErrorAction SilentlyContinue` |
+| `cmd \|\| true` | `cmd -ErrorAction SilentlyContinue` |
+| `find . -name "*.txt"` | `Get-ChildItem -Recurse -Filter "*.txt"` |
+| `$(pwd)` | `$PWD` or `Get-Location` |
+
+**Path format:** Use backslashes `\` or forward slashes `/` (PowerShell accepts both)
