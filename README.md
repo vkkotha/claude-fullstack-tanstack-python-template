@@ -66,8 +66,7 @@ When you say "Bootstrap this project", Claude will:
 
 1. **Create Turborepo monorepo** - Unified build system for both apps
 2. **Setup React frontend** (`apps/web/`)
-   - TanStack Start for routing and SSR
-   - Tailwind CSS v4 for styling
+   - TanStack Start for routing and SSR (includes Tailwind v4)
    - shadcn/ui component library
 3. **Setup Python backend** (`apps/api/`)
    - FastAPI for REST API
@@ -77,6 +76,8 @@ When you say "Bootstrap this project", Claude will:
    - TypeScript, ESLint, Prettier for frontend
    - pytest, ruff for Python
    - Concurrent dev server scripts
+
+**Note:** Claude uses `giget` for non-interactive TanStack Start setup and handles file conflicts automatically.
 
 ## After Bootstrap
 
@@ -98,7 +99,7 @@ uv add [package]
 ```
 
 ### Create New Page
-Create file: `apps/web/app/routes/[name].tsx`
+Create file: `apps/web/src/routes/[name].tsx`
 
 ### Create New Agent
 Create file: `apps/api/src/agents/[name].py`
@@ -136,6 +137,14 @@ The CLAUDE.md includes Context7 library IDs so Claude can query up-to-date docum
 - FastAPI
 - LangChain
 - LangGraph
+
+## Troubleshooting
+
+See the Troubleshooting section in [CLAUDE.md](CLAUDE.md#troubleshooting) for common issues and fixes:
+- Turborepo "conflicting files" error
+- TanStack Start CLI hanging
+- uv creating folders in wrong location
+- CORS errors between frontend and backend
 
 ## License
 
