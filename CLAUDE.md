@@ -148,17 +148,72 @@ npx shadcn@latest add button card input form -y
 # IMPORTANT: Use absolute path with --directory flag
 uv init /absolute/path/to/project/apps/api
 uv add fastapi uvicorn langchain langchain-openai langgraph python-dotenv --directory /absolute/path/to/project/apps/api
+uv add ruff pytest pyright httpx --dev --directory /absolute/path/to/project/apps/api
 ```
 
-### Step 8: Create backend structure
+Then add tool configuration to `pyproject.toml`:
+```toml
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
+
+[tool.pyright]
+pythonVersion = "3.13"
+typeCheckingMode = "basic"
+```
+
+### Step 8: Create backend package.json (for Turborepo integration)
+Create `apps/api/package.json`:
+```json
+{
+  "name": "api",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "uv run uvicorn src.main:app --reload --host 0.0.0.0 --port 8000",
+    "build": "echo 'No build step for Python API'",
+    "lint": "uv run ruff check src",
+    "lint:fix": "uv run ruff check --fix src",
+    "format": "uv run ruff format src",
+    "test": "uv run pytest",
+    "check-types": "uv run pyright src"
+  }
+}
+```
+
+This allows Turborepo to manage the Python project alongside the frontend.
+
+### Step 9: Create backend structure
 Create these files:
 - `apps/api/src/__init__.py`
 - `apps/api/src/main.py` (FastAPI app with CORS)
 - `apps/api/src/agents/__init__.py`
 - `apps/api/src/chains/__init__.py`
 - `apps/api/src/routes/__init__.py`
+- `apps/api/tests/__init__.py`
+- `apps/api/tests/test_main.py` (basic health check test)
 
-### Step 9: Configure Turborepo (`turbo.json`)
+Example `test_main.py`:
+```python
+from fastapi.testclient import TestClient
+from src.main import app
+
+client = TestClient(app)
+
+def test_root():
+    response = client.get("/")
+    assert response.status_code == 200
+    assert response.json()["status"] == "ok"
+```
+
+### Step 10: Configure Turborepo (`turbo.json`)
 ```json
 {
   "$schema": "https://turborepo.com/schema.json",
@@ -177,35 +232,40 @@ Create these files:
 }
 ```
 
-### Step 10: Update root package.json scripts
+### Step 11: Update root package.json scripts
 ```json
 {
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",
-    "dev:web": "pnpm --filter web dev",
-    "dev:api": "cd apps/api && uv run uvicorn src.main:app --reload --host 0.0.0.0 --port 8000",
+    "dev:web": "turbo run dev --filter=web",
+    "dev:api": "turbo run dev --filter=api",
+    "stop": "lsof -ti:3000,8000 | xargs kill -9 2>/dev/null || echo 'No servers running'",
+    "stop:web": "lsof -ti:3000 | xargs kill -9 2>/dev/null || echo 'No web server running'",
+    "stop:api": "lsof -ti:8000 | xargs kill -9 2>/dev/null || echo 'No API server running'",
     "lint": "turbo run lint",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
     "check-types": "turbo run check-types",
-    "test": "turbo run test",
-    "test:api": "cd apps/api && uv run pytest"
+    "test": "turbo run test"
   }
 }
 ```
 
-### Step 11: Install dependencies
+Now all scripts (including Python) run through Turborepo with proper caching.
+The `stop` scripts kill processes by port since Turborepo doesn't have a built-in stop command.
+
+### Step 12: Install dependencies
 ```bash
 cd /absolute/path/to/project
 pnpm install
 ```
 
-### Step 12: Create .env.example files for both apps
+### Step 13: Create .env.example files for both apps
 
-### Step 13: Replace default README.md
+### Step 14: Replace default README.md
 Replace the Turborepo default README with project-specific documentation (see README Template below).
 
-### Step 14: Update CLAUDE.md for the bootstrapped project
+### Step 15: Update CLAUDE.md for the bootstrapped project
 After bootstrap is complete, **replace the bootstrap instructions** in CLAUDE.md with project-specific context. Remove the "Bootstrap Instructions" section and keep only:
 - Tech Stack
 - Context7 Library IDs
