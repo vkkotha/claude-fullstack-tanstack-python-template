@@ -17,10 +17,10 @@
       "Bash(ruff:*)",
       "Bash(uvicorn:*)",
       "Bash(git status)",
-      "Bash(git diff*)",
-      "Bash(git log*)",
-      "Bash(git branch*)",
-      "Bash(git show*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git branch:*)",
+      "Bash(git show:*)",
       "Bash(ls:*)",
       "Bash(cat:*)",
       "Bash(head:*)",
@@ -68,7 +68,7 @@
       "Bash(curl:*)",
       "Bash(wget:*)",
       "Bash(sudo:*)",
-      "Bash(chmod 777*)",
+      "Bash(chmod 777:*)",
       "Bash(ssh:*)",
       "Bash(scp:*)"
     ]
