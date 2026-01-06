@@ -6,8 +6,7 @@
 - **Monorepo:** Turborepo + pnpm
 - **Python Tooling:** uv
 
-## Context7 Library IDs (for live documentation)
-When you need up-to-date framework docs, query Context7 with these IDs:
+## Context7 Library IDs
 - TanStack Start: `/websites/tanstack_start`
 - TanStack Router: `/tanstack/router`
 - shadcn/ui: `/websites/ui_shadcn`
@@ -18,158 +17,72 @@ When you need up-to-date framework docs, query Context7 with these IDs:
 
 ## Project Structure (after bootstrap)
 ```
-.
-├── apps/
-│   ├── web/                    # React frontend (TanStack Start)
-│   │   ├── src/
-│   │   │   ├── routes/         # File-based routing
-│   │   │   ├── components/     # App-specific components
-│   │   │   └── lib/            # Utilities
-│   │   ├── components/ui/      # shadcn/ui components
-│   │   └── package.json
-│   │
-│   └── api/                    # Python backend (FastAPI + LangGraph)
-│       ├── src/
-│       │   ├── main.py         # FastAPI entry point
-│       │   ├── agents/         # LangGraph agents
-│       │   ├── chains/         # LangChain chains
-│       │   └── routes/         # API route handlers
-│       ├── pyproject.toml
-│       └── .env.example
-│
-├── packages/                   # Shared packages (optional)
-├── turbo.json                  # Turborepo config
-├── pnpm-workspace.yaml
-└── package.json
+apps/
+├── web/                    # React frontend (TanStack Start)
+│   ├── src/routes/         # File-based routing
+│   ├── src/components/     # App components
+│   └── components/ui/      # shadcn/ui components
+└── api/                    # Python backend (FastAPI + LangGraph)
+    ├── src/main.py         # FastAPI entry point
+    ├── src/agents/         # LangGraph agents
+    ├── src/chains/         # LangChain chains
+    └── src/routes/         # API route handlers
 ```
 
-## Frontend Conventions
-
-### Routing (TanStack Start)
-- File-based routing in `src/routes/`
-- Route files: `index.tsx`, `about.tsx`, `$slug.tsx` (dynamic)
-- Use `createFileRoute` for route definitions
-- Data fetching with loaders
-
-### Components
-- shadcn/ui components in `components/ui/`
-- Import: `import { Button } from "@/components/ui/button"`
-- App components in `src/components/`
-
-### Styling
-- Tailwind CSS utility-first approach
-- Use `cn()` utility for conditional classes
-- CSS variables for theming (shadcn convention)
-- Responsive: `sm:`, `md:`, `lg:`, `xl:` prefixes
-
-### API Client
-- Create API client in `lib/api.ts`
-- Use fetch with proper error handling
-- Type-safe request/response with TypeScript
-
-## Backend Conventions
-
-### FastAPI Structure
-- Entry point: `src/main.py`
-- Route handlers in `src/routes/`
-- Use routers for organization: `APIRouter(prefix="/api/v1")`
-
-### LangGraph Agents
-- Agent definitions in `src/agents/`
-- Each agent is a StateGraph
-- Use `@tool` decorator for agent tools
-- State management with TypedDict
-
-### LangChain Patterns
-- Chains in `src/chains/`
-- Use LCEL (LangChain Expression Language)
-- Prompt templates in separate files or constants
-
-### Environment Variables
-- Store in `.env` (never commit)
-- Document in `.env.example`
-- Load with `python-dotenv`
-
-## What TanStack Start Template Already Includes (DON'T reinstall)
-- React 19
-- Tailwind CSS v4 + @tailwindcss/vite
-- TypeScript + Vite
-- tailwind-merge
+---
 
 ## Bootstrap Instructions
 
 When user says "bootstrap", "setup project", or "initialize":
 
-**IMPORTANT:** Use absolute paths throughout. Use `giget` for TanStack Start (avoids interactive prompts).
+### Platform Handling
+- **macOS/Linux/WSL:** Use bash commands as written
+- **Windows (Git Bash):** Use `$TEMP` instead of `/tmp`
+- **Windows (PowerShell):** Translate commands (see Troubleshooting section)
 
-### Step 1: Pre-flight - Move template files temporarily
+### Step 1: Clear directory for create-turbo
+
+`create-turbo` requires a **completely empty directory**. Move template files to restore later:
+
 ```bash
-# Save template files before Turborepo init (it conflicts with existing files)
+PROJECT_DIR="/absolute/path/to/project"
 mkdir -p /tmp/template-backup
-mv CLAUDE.md .gitignore .claude /tmp/template-backup/ 2>/dev/null || true
+mv "$PROJECT_DIR/CLAUDE.md" "$PROJECT_DIR/.gitignore" "$PROJECT_DIR/.claude" "$PROJECT_DIR/README.md" /tmp/template-backup/ 2>/dev/null || true
+ls -la "$PROJECT_DIR"
 ```
 
-### Step 2: Initialize Turborepo monorepo
+**Check the output:**
+- If only `.` and `..` → proceed to Step 2
+- If files remain (`.git/`, `.DS_Store`, etc.) → ask user: "These files remain: [list]. Can I remove them?"
+
+### Step 2: Initialize Turborepo
 ```bash
-npx create-turbo@latest /absolute/path/to/project --example basic --package-manager pnpm
+npx create-turbo@latest "$PROJECT_DIR" --example basic --package-manager pnpm
 ```
 
 ### Step 3: Restore template files
 ```bash
-mv /tmp/template-backup/CLAUDE.md /absolute/path/to/project/
-mv /tmp/template-backup/.claude /absolute/path/to/project/
-# Merge .gitignore (Turborepo creates one too)
-cat /tmp/template-backup/.gitignore >> /absolute/path/to/project/.gitignore
+mv /tmp/template-backup/CLAUDE.md /tmp/template-backup/.claude "$PROJECT_DIR/"
+cat /tmp/template-backup/.gitignore >> "$PROJECT_DIR/.gitignore"
 ```
 
-### Step 4: Remove default Turborepo apps
+### Step 4: Setup frontend
 ```bash
-rm -rf /absolute/path/to/project/apps/web /absolute/path/to/project/apps/docs
-```
-
-### Step 5: Setup frontend with giget (non-interactive)
-```bash
-# Use giget instead of create-start to avoid interactive prompts
-npx giget@latest gh:tanstack/router/examples/react/start-basic /absolute/path/to/project/apps/web --force
-
-# Update package.json name to "web"
-# (Edit apps/web/package.json: change "name" to "web")
-```
-
-### Step 6: Initialize shadcn/ui
-```bash
-cd /absolute/path/to/project/apps/web
+rm -rf "$PROJECT_DIR/apps/web" "$PROJECT_DIR/apps/docs"
+npx giget@latest gh:tanstack/router/examples/react/start-basic "$PROJECT_DIR/apps/web" --force
+cd "$PROJECT_DIR/apps/web"
 npx shadcn@latest init -y -d
 npx shadcn@latest add button card input form -y
 ```
+Then edit `apps/web/package.json`: change `"name"` to `"web"`.
 
-### Step 7: Setup Python backend
+### Step 5: Setup Python backend
 ```bash
-# IMPORTANT: Use absolute path with --directory flag
-uv init /absolute/path/to/project/apps/api
-uv add fastapi uvicorn langchain langchain-openai langgraph python-dotenv --directory /absolute/path/to/project/apps/api
-uv add ruff pytest pyright httpx --dev --directory /absolute/path/to/project/apps/api
+uv init "$PROJECT_DIR/apps/api"
+uv add fastapi uvicorn langchain langchain-openai langgraph python-dotenv --directory "$PROJECT_DIR/apps/api"
+uv add ruff pytest pyright httpx --dev --directory "$PROJECT_DIR/apps/api"
 ```
 
-Then add tool configuration to `pyproject.toml`:
-```toml
-[tool.pytest.ini_options]
-testpaths = ["tests"]
-python_files = ["test_*.py"]
-
-[tool.ruff]
-line-length = 100
-target-version = "py313"
-
-[tool.ruff.lint]
-select = ["E", "F", "I", "W"]
-
-[tool.pyright]
-pythonVersion = "3.13"
-typeCheckingMode = "basic"
-```
-
-### Step 8: Create backend package.json (for Turborepo integration)
 Create `apps/api/package.json`:
 ```json
 {
@@ -178,186 +91,122 @@ Create `apps/api/package.json`:
   "private": true,
   "scripts": {
     "dev": "uv run uvicorn src.main:app --reload --host 0.0.0.0 --port 8000",
-    "build": "echo 'No build step for Python API'",
+    "build": "echo 'No build step'",
     "lint": "uv run ruff check src",
-    "lint:fix": "uv run ruff check --fix src",
-    "format": "uv run ruff format src",
     "test": "uv run pytest",
     "check-types": "uv run pyright src"
   }
 }
 ```
 
-This allows Turborepo to manage the Python project alongside the frontend.
+Create backend structure:
+- `apps/api/src/__init__.py`, `main.py` (with CORS), `agents/__init__.py`, `chains/__init__.py`, `routes/__init__.py`
+- `apps/api/tests/__init__.py`, `test_main.py`
 
-### Step 9: Create backend structure
-Create these files:
-- `apps/api/src/__init__.py`
-- `apps/api/src/main.py` (FastAPI app with CORS)
-- `apps/api/src/agents/__init__.py`
-- `apps/api/src/chains/__init__.py`
-- `apps/api/src/routes/__init__.py`
-- `apps/api/tests/__init__.py`
-- `apps/api/tests/test_main.py` (basic health check test)
+Add to `pyproject.toml`:
+```toml
+[tool.pytest.ini_options]
+testpaths = ["tests"]
 
-Example `test_main.py`:
-```python
-from fastapi.testclient import TestClient
-from src.main import app
+[tool.ruff]
+line-length = 100
 
-client = TestClient(app)
-
-def test_root():
-    response = client.get("/")
-    assert response.status_code == 200
-    assert response.json()["status"] == "ok"
+[tool.pyright]
+pythonVersion = "3.13"
+typeCheckingMode = "basic"
 ```
 
-### Step 10: Configure Turborepo (`turbo.json`)
+### Step 6: Configure Turborepo
+
+Update `turbo.json`:
 ```json
 {
   "$schema": "https://turborepo.com/schema.json",
-  "ui": "tui",
   "tasks": {
-    "build": {
-      "dependsOn": ["^build"],
-      "inputs": ["$TURBO_DEFAULT$", ".env*"],
-      "outputs": [".output/**", "dist/**"]
-    },
-    "lint": { "dependsOn": ["^lint"] },
-    "check-types": { "dependsOn": ["^check-types"] },
+    "build": { "dependsOn": ["^build"], "outputs": [".output/**", "dist/**"] },
     "dev": { "cache": false, "persistent": true },
-    "test": { "dependsOn": ["^test"] }
+    "lint": {}, "test": {}, "check-types": {}
   }
 }
 ```
 
-### Step 11: Update root package.json scripts
+Update root `package.json` scripts:
 ```json
 {
   "scripts": {
-    "build": "turbo run build",
     "dev": "turbo run dev",
     "dev:web": "turbo run dev --filter=web",
     "dev:api": "turbo run dev --filter=api",
-    "stop": "lsof -ti:3000,8000 | xargs kill -9 2>/dev/null || echo 'No servers running'",
-    "stop:web": "lsof -ti:3000 | xargs kill -9 2>/dev/null || echo 'No web server running'",
-    "stop:api": "lsof -ti:8000 | xargs kill -9 2>/dev/null || echo 'No API server running'",
+    "build": "turbo run build",
     "lint": "turbo run lint",
-    "format": "prettier --write \"**/*.{ts,tsx,md}\"",
-    "check-types": "turbo run check-types",
-    "test": "turbo run test"
+    "test": "turbo run test",
+    "stop": "npx kill-port 3000 8000"
   }
 }
 ```
 
-Now all scripts (including Python) run through Turborepo with proper caching.
-The `stop` scripts kill processes by port since Turborepo doesn't have a built-in stop command.
-
-### Step 12: Install dependencies
+### Step 7: Finalize
 ```bash
-cd /absolute/path/to/project
-pnpm install
+cd "$PROJECT_DIR" && pnpm install
 ```
 
-### Step 13: Create .env.example files for both apps
+Create `.env.example` files for both apps. Replace `README.md` with project-specific docs.
 
-### Step 14: Replace default README.md
-Replace the Turborepo default README with project-specific documentation (see README Template below).
-
-### Step 15: Update CLAUDE.md for the bootstrapped project
-After bootstrap is complete, **replace the bootstrap instructions** in CLAUDE.md with project-specific context. Remove the "Bootstrap Instructions" section and keep only:
-- Tech Stack
-- Context7 Library IDs
-- Project Structure
-- Frontend/Backend Conventions
-- Common Tasks
-- Code Style Preferences
-- Error Handling
-- Troubleshooting
-
-The bootstrap instructions are only needed when starting fresh from the template.
+After bootstrap, remove this Bootstrap section from CLAUDE.md - it's only needed for initial setup.
 
 ---
 
-## README Template (for Step 13)
+## Conventions
 
-```markdown
-# [Project Name]
+### Frontend
+- **Routing:** File-based in `src/routes/` using `createFileRoute`
+- **Components:** shadcn/ui in `components/ui/`, app components in `src/components/`
+- **Styling:** Tailwind utilities, `cn()` for conditional classes
+- **DON'T reinstall:** React, Tailwind, Vite (already in TanStack Start template)
 
-Monorepo with React frontend and Python AI backend.
-
-## Tech Stack
-- **Frontend:** React 19, TanStack Start, Tailwind CSS v4, shadcn/ui
-- **Backend:** Python 3.12+, FastAPI, LangChain, LangGraph
-
-## Quick Start
-
-### Prerequisites
-- Node.js 18+
-- Python 3.12+
-- pnpm (`npm install -g pnpm`)
-- uv (`pip install uv` or `brew install uv`)
-
-### Development
-\`\`\`bash
-pnpm install          # Install dependencies
-pnpm dev              # Start both frontend and backend
-\`\`\`
-
-### Individual Apps
-\`\`\`bash
-pnpm dev:web          # Frontend only (http://localhost:3000)
-pnpm dev:api          # Backend only (http://localhost:8000)
-\`\`\`
-
-## Project Structure
-\`\`\`
-apps/
-├── web/              # React frontend (TanStack Start)
-│   └── src/routes/   # File-based routing
-└── api/              # Python backend (FastAPI + LangGraph)
-    └── src/          # API source code
-\`\`\`
-
-## Environment Variables
-Copy `.env.example` to `.env` in each app and configure:
-- `apps/api/.env` - API keys for LLM providers
-```
+### Backend
+- **Entry:** `src/main.py` with FastAPI + CORS middleware
+- **Routes:** `APIRouter(prefix="/api/v1/...")` in `src/routes/`
+- **Agents:** `StateGraph` in `src/agents/`, use `@tool` decorator
+- **Chains:** LCEL patterns in `src/chains/`
+- **Env:** `.env` (never commit), document in `.env.example`
 
 ---
 
 ## Common Tasks
 
-### Add a new frontend page
-Create file: `apps/web/src/routes/[page-name].tsx`
+### Add frontend page
 ```tsx
+// apps/web/src/routes/example.tsx
 import { createFileRoute } from '@tanstack/react-router'
-
-export const Route = createFileRoute('/[page-name]')({
-  component: PageName,
-})
-
-function PageName() {
-  return <div>Page content</div>
-}
+export const Route = createFileRoute('/example')({ component: Example })
+function Example() { return <div>Content</div> }
 ```
 
-### Add a new shadcn component
+### Add shadcn component
 ```bash
-cd apps/web
-npx shadcn@latest add [component-name]
+cd apps/web && npx shadcn@latest add [component]
 ```
 
-### Add a new LangGraph agent
-Create file: `apps/api/src/agents/[agent-name].py`
+### Add API endpoint
 ```python
+# apps/api/src/routes/example.py
+from fastapi import APIRouter
+router = APIRouter(prefix="/api/v1/example")
+
+@router.get("/")
+async def get_items():
+    return {"items": []}
+```
+
+### Add LangGraph agent
+```python
+# apps/api/src/agents/example.py
 from langgraph.graph import StateGraph
 from typing import TypedDict
 
 class AgentState(TypedDict):
     messages: list
-    # Add more state fields
 
 def create_agent():
     graph = StateGraph(AgentState)
@@ -365,110 +214,33 @@ def create_agent():
     return graph.compile()
 ```
 
-### Add a new API endpoint
-Create file: `apps/api/src/routes/[route-name].py`
-```python
-from fastapi import APIRouter
-
-router = APIRouter(prefix="/api/v1/[route-name]")
-
-@router.get("/")
-async def get_items():
-    return {"items": []}
-```
-
-### Run development servers
-```bash
-pnpm dev  # Runs both frontend and backend concurrently
-```
-
-### Run specific app
-```bash
-pnpm --filter web dev    # Frontend only
-pnpm --filter api dev    # Backend only
-```
-
-### Run tests
-```bash
-pnpm test               # All tests
-pnpm --filter web test  # Frontend tests
-cd apps/api && pytest   # Backend tests
-```
-
-## Code Style Preferences
-
-### TypeScript/React
-- Functional components only
-- Use hooks for state and effects
-- Prefer named exports
-- Use TypeScript strict mode
-
-### Python
-- Type hints for all function signatures
-- Use async/await for I/O operations
-- Follow PEP 8 with ruff formatting
-- Docstrings for public functions
-
-## Error Handling
-
-### Frontend
-- Use error boundaries for component errors
-- Handle API errors gracefully with user feedback
-- Use TanStack Query for data fetching with built-in error states
-
-### Backend
-- Use FastAPI exception handlers
-- Return consistent error responses
-- Log errors with proper context
+---
 
 ## Troubleshooting
 
-### "Conflicting files" error from create-turbo
-**Cause:** CLAUDE.md, .gitignore, or .claude/ exist before running create-turbo
-**Fix:** Move these files to /tmp temporarily, run create-turbo, then restore them (see Step 1-3)
+### create-turbo "conflicting files" error
+Directory must be completely empty. Run `ls -la` to see remaining files, then remove them (`.git/`, `.DS_Store` are safe to delete).
 
-### TanStack Start CLI hangs or prompts for input
-**Cause:** The `create-start` CLI is interactive and waits for user input
-**Fix:** Use giget for non-interactive download:
-```bash
-npx giget@latest gh:tanstack/router/examples/react/start-basic apps/web --force
-```
+### TanStack Start CLI hangs
+Use `npx giget@latest gh:tanstack/router/examples/react/start-basic apps/web --force` instead.
 
 ### uv creates folder in wrong location
-**Cause:** uv uses current shell working directory, not absolute paths
-**Fix:** Always use absolute paths:
-```bash
-uv init /absolute/path/to/apps/api
-uv add package --directory /absolute/path/to/apps/api
-```
-
-### shadcn not finding project or wrong config
-**Cause:** Running from wrong directory
-**Fix:** Either `cd` to apps/web first, or use `--cwd` flag
-
-### "Module not found" for Tailwind
-**Cause:** Trying to install Tailwind when TanStack Start already includes it
-**Fix:** Don't reinstall Tailwind - it's already in the TanStack Start template
+Always use absolute paths: `uv init /full/path` and `uv add --directory /full/path`
 
 ### Python imports not working
-**Cause:** Missing `__init__.py` files in package directories
-**Fix:** Ensure all directories under `src/` have `__init__.py` files:
-- `src/__init__.py`
-- `src/agents/__init__.py`
-- `src/chains/__init__.py`
-- `src/routes/__init__.py`
+Ensure all directories have `__init__.py` files.
 
-### CORS errors when frontend calls backend
-**Cause:** FastAPI not configured for CORS
-**Fix:** Add CORS middleware in `src/main.py`:
+### CORS errors
+Add CORS middleware to `src/main.py`:
 ```python
 from fastapi.middleware.cors import CORSMiddleware
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://localhost:5173"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:3000", "http://localhost:5173"], allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
 ```
+
+### Windows: Commands not found
+Use WSL2 (recommended), Git Bash, or translate to PowerShell:
+- `mkdir -p` → `New-Item -ItemType Directory -Force`
+- `mv` → `Move-Item`
+- `rm -rf` → `Remove-Item -Recurse -Force`
+- `cat >> file` → `Get-Content | Add-Content`
+- `/tmp` → `$env:TEMP`
